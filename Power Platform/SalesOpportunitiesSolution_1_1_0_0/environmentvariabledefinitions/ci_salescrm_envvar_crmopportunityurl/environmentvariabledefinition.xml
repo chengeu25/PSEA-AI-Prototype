@@ -1,0 +1,10 @@
+<environmentvariabledefinition schemaname="ci_salescrm_envvar_crmopportunityurl">
+  <displayname default="CRM Opportunity URL">
+    <label description="CRM Opportunity URL" languagecode="1033" />
+  </displayname>
+  <introducedversion>1.0.0.4</introducedversion>
+  <iscustomizable>1</iscustomizable>
+  <isrequired>0</isrequired>
+  <secretstore>0</secretstore>
+  <type>100000000</type>
+</environmentvariabledefinition>

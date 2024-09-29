@@ -1,0 +1,10 @@
+<environmentvariabledefinition schemaname="ci_salescrm_envvar_crmapiurl">
+  <displayname default="CRM API URL">
+    <label description="CRM API URL" languagecode="1033" />
+  </displayname>
+  <introducedversion>1.0.0.4</introducedversion>
+  <iscustomizable>1</iscustomizable>
+  <isrequired>0</isrequired>
+  <secretstore>0</secretstore>
+  <type>100000000</type>
+</environmentvariabledefinition>

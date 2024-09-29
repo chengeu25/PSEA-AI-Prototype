@@ -1,0 +1,631 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_teams-1": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "ci_salescrm_envvar_teams"
+        },
+        "api": {
+          "name": "shared_teams"
+        }
+      },
+      "shared_sharepointonline-1": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "ci_salescrm_envvar_sharepoint"
+        },
+        "api": {
+          "name": "shared_sharepointonline"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "CRM API URL (ci_salescrm_envvar_crmapiurl)": {
+          "defaultValue": "https://api.sharpspring.com/pubapi/v1.2/?accountID=744B2B9AC7F06B81A7A95E1B9F469E58&secretKey=0F7450BEF0CD9C2B546FC154B14973CF",
+          "type": "String",
+          "metadata": {
+            "schemaName": "ci_salescrm_envvar_crmapiurl"
+          }
+        },
+        "CRM Opportunity URL (ci_salescrm_envvar_crmopportunityurl)": {
+          "defaultValue": "https://collectiveintelligence.marketingautomation.services/pipeline/sales?opportunity=",
+          "type": "String",
+          "metadata": {
+            "schemaName": "ci_salescrm_envvar_crmopportunityurl"
+          }
+        },
+        "Opportunities Site URL (ci_salescrm_envvar_opportunitieslistsiteurl)": {
+          "defaultValue": "https://collectiveintelligence.sharepoint.com/teams/Sales-Opportunities",
+          "type": "String",
+          "metadata": {
+            "schemaName": "ci_salescrm_envvar_opportunitieslistsiteurl"
+          }
+        },
+        "Sales Team ID (ci_salescrm_envvar_teamid)": {
+          "defaultValue": "7300aaca-c83a-43a6-b936-f18726243b40",
+          "type": "String",
+          "metadata": {
+            "schemaName": "ci_salescrm_envvar_teamid"
+          }
+        },
+        "Sales Team Opportunities Channel ID (ci_salescrm_envvar_teamchannelid)": {
+          "defaultValue": "19:p8ynPey9WZtA73WZdIXiclcC5twYgsOM7AwkJEidK4c1@thread.tacv2",
+          "type": "String",
+          "metadata": {
+            "schemaName": "ci_salescrm_envvar_teamchannelid"
+          }
+        }
+      },
+      "triggers": {
+        "Run_on_a_Schedule": {
+          "recurrence": {
+            "frequency": "Day",
+            "interval": 1,
+            "startTime": "2024-09-27T14:00:00Z",
+            "schedule": {
+              "hours": [
+                "4"
+              ]
+            }
+          },
+          "metadata": {
+            "operationMetadataId": "346674c5-98bf-43da-9866-ae71ebd1ef3a"
+          },
+          "type": "Recurrence"
+        }
+      },
+      "actions": {
+        "Initialize_Request_ID_Variable": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "c0ec2c89-e7b5-4914-b119-66a4d0925111"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Request ID",
+                "type": "string",
+                "value": "@{guid()}"
+              }
+            ]
+          }
+        },
+        "Initialize_Start_Date_Variable": {
+          "runAfter": {
+            "Initialize_Request_ID_Variable": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "5866d9af-1179-4620-97a4-689c5f7db78b"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Start Date",
+                "type": "string",
+                "value": "@addDays(\r\n    utcNow(),\r\n    -1,\r\n    'yyyy-MM-dd HH:mm:ss'\r\n)"
+              }
+            ]
+          },
+          "description": "Current datetime minus one day."
+        },
+        "Initialize_End_Date_Variable": {
+          "runAfter": {
+            "Initialize_Start_Date_Variable": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "fe9f135d-b78d-4f44-ad85-0eaed8526b9a"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "End Date",
+                "type": "string",
+                "value": "@addDays(\r\n    utcNow(),\r\n    0,\r\n    'yyyy-MM-dd HH:mm:ss'\r\n)"
+              }
+            ]
+          },
+          "description": "Current datetime."
+        },
+        "Get_Opportunities_for_Date_Range": {
+          "runAfter": {
+            "Initialize_End_Date_Variable": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "4954e82d-96dc-44b5-8803-ceb817236910"
+          },
+          "type": "Http",
+          "inputs": {
+            "uri": "@parameters('CRM API URL (ci_salescrm_envvar_crmapiurl)')",
+            "method": "POST",
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "method": "getOpportunitiesDateRange",
+              "params": {
+                "startDate": "@{variables('Start Date')}",
+                "endDate": "@{variables('End Date')}",
+                "timestamp": "create"
+              },
+              "id": "@{variables('Request ID')}"
+            }
+          },
+          "runtimeConfiguration": {
+            "contentTransfer": {
+              "transferMode": "Chunked"
+            }
+          }
+        },
+        "Parse_Opportunities_JSON_Response": {
+          "runAfter": {
+            "Get_Opportunities_for_Date_Range": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "a2acc5cc-0e76-464a-a4b2-53b2986bfe12"
+          },
+          "type": "ParseJson",
+          "inputs": {
+            "content": "@body('Get_Opportunities_for_Date_Range')",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "result": {
+                  "type": "object",
+                  "properties": {
+                    "opportunity": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "ownerID": {
+                            "type": "string"
+                          },
+                          "dealStageID": {
+                            "type": "string"
+                          },
+                          "accountID": {
+                            "type": "string"
+                          },
+                          "campaignID": {
+                            "type": "string"
+                          },
+                          "campaignAttributionOverride": {
+                            "type": "string"
+                          },
+                          "opportunityName": {
+                            "type": "string"
+                          },
+                          "probability": {
+                            "type": "string"
+                          },
+                          "amount": {
+                            "type": "string"
+                          },
+                          "isClosed": {
+                            "type": "string"
+                          },
+                          "isWon": {
+                            "type": "string"
+                          },
+                          "closeDate": {
+                            "type": "string"
+                          },
+                          "createTimestamp": {
+                            "type": "string"
+                          },
+                          "originatingLeadID": {
+                            "type": "string"
+                          },
+                          "isActive": {
+                            "type": "string"
+                          },
+                          "primaryLeadID": {
+                            "type": "string"
+                          },
+                          "supporting_documents_url_63c070f787b04": {},
+                          "high_priority_65d382a4b6315": {}
+                        },
+                        "required": [
+                          "id",
+                          "ownerID",
+                          "dealStageID",
+                          "accountID",
+                          "campaignID",
+                          "campaignAttributionOverride",
+                          "opportunityName",
+                          "probability",
+                          "amount",
+                          "isClosed",
+                          "isWon",
+                          "closeDate",
+                          "createTimestamp",
+                          "originatingLeadID",
+                          "isActive",
+                          "primaryLeadID",
+                          "supporting_documents_url_63c070f787b04",
+                          "high_priority_65d382a4b6315"
+                        ]
+                      }
+                    }
+                  }
+                },
+                "error": {},
+                "id": {
+                  "type": "string"
+                },
+                "callCount": {
+                  "type": "string"
+                },
+                "queryLimit": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "description": "Parse schema for opportunities API payload"
+        },
+        "Apply_to_each_Active_Opportunity": {
+          "foreach": "@body('Active_Opportunities')",
+          "actions": {
+            "Get_Primary_Lead_for_Opportunity": {
+              "metadata": {
+                "operationMetadataId": "cc1248db-1649-4b14-9ef6-f3a5f507e206"
+              },
+              "type": "Http",
+              "inputs": {
+                "uri": "@parameters('CRM API URL (ci_salescrm_envvar_crmapiurl)')",
+                "method": "POST",
+                "headers": {
+                  "Content-Type": "application/json"
+                },
+                "body": {
+                  "method": "getLead",
+                  "params": {
+                    "id": "@{item()?['primaryLeadID']}"
+                  },
+                  "id": "@{variables('Request ID')}"
+                }
+              },
+              "runtimeConfiguration": {
+                "contentTransfer": {
+                  "transferMode": "Chunked"
+                }
+              }
+            },
+            "Parse_Lead_JSON_Response": {
+              "runAfter": {
+                "Get_Primary_Lead_for_Opportunity": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "a62a4456-e632-449c-b44f-9186d418f187"
+              },
+              "type": "ParseJson",
+              "inputs": {
+                "content": "@body('Get_Primary_Lead_for_Opportunity')",
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "result": {
+                      "type": "object",
+                      "properties": {
+                        "Lead": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "accountID": {},
+                              "ownerID": {},
+                              "companyName": {
+                                "type": "string"
+                              },
+                              "title": {},
+                              "firstName": {
+                                "type": "string"
+                              },
+                              "lastName": {
+                                "type": "string"
+                              },
+                              "street": {},
+                              "city": {},
+                              "country": {},
+                              "state": {},
+                              "zipcode": {},
+                              "emailAddress": {
+                                "type": "string"
+                              },
+                              "website": {},
+                              "phoneNumber": {},
+                              "officePhoneNumber": {},
+                              "phoneNumberExtension": {},
+                              "mobilePhoneNumber": {},
+                              "faxNumber": {},
+                              "description": {},
+                              "campaignID": {},
+                              "trackingID": {},
+                              "industry": {},
+                              "active": {
+                                "type": "string"
+                              },
+                              "isQualified": {
+                                "type": "string"
+                              },
+                              "isContact": {
+                                "type": "string"
+                              },
+                              "isCustomer": {
+                                "type": "string"
+                              },
+                              "status": {
+                                "type": "string"
+                              },
+                              "updateTimestamp": {
+                                "type": "string"
+                              },
+                              "createTimestamp": {
+                                "type": "string"
+                              },
+                              "leadScoreWeighted": {
+                                "type": "string"
+                              },
+                              "leadScore": {
+                                "type": "string"
+                              },
+                              "isUnsubscribed": {
+                                "type": "string"
+                              },
+                              "leadStatus": {
+                                "type": "string"
+                              },
+                              "persona": {
+                                "type": "string"
+                              },
+                              "form_source_url_623a0947d9028": {
+                                "type": "string"
+                              },
+                              "message_623a0947e415f": {
+                                "type": "string"
+                              },
+                              "linkedin_profile_629039b5cfe85": {
+                                "type": "string"
+                              },
+                              "fileupload_6387a08105894": {
+                                "type": "string"
+                              },
+                              "githubprofile_638f5aa18ec4a": {
+                                "type": "string"
+                              },
+                              "linkedinprofile_638f5aa1c9795": {
+                                "type": "string"
+                              },
+                              "home_email_6581ead41da42": {
+                                "type": "string"
+                              },
+                              "home_street_address_6581eae6d2d0b": {
+                                "type": "string"
+                              },
+                              "home_city_6581eb019f6d0": {
+                                "type": "string"
+                              },
+                              "home_state_6581eb16bafe4": {
+                                "type": "string"
+                              },
+                              "home_postal_code_6581eb3aca979": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "accountID",
+                              "ownerID",
+                              "companyName",
+                              "title",
+                              "firstName",
+                              "lastName",
+                              "street",
+                              "city",
+                              "country",
+                              "state",
+                              "zipcode",
+                              "emailAddress",
+                              "website",
+                              "phoneNumber",
+                              "officePhoneNumber",
+                              "phoneNumberExtension",
+                              "mobilePhoneNumber",
+                              "faxNumber",
+                              "description",
+                              "campaignID",
+                              "trackingID",
+                              "industry",
+                              "active",
+                              "isQualified",
+                              "isContact",
+                              "isCustomer",
+                              "status",
+                              "updateTimestamp",
+                              "createTimestamp",
+                              "leadScoreWeighted",
+                              "leadScore",
+                              "isUnsubscribed",
+                              "leadStatus",
+                              "persona",
+                              "form_source_url_623a0947d9028",
+                              "message_623a0947e415f",
+                              "linkedin_profile_629039b5cfe85",
+                              "fileupload_6387a08105894",
+                              "githubprofile_638f5aa18ec4a",
+                              "linkedinprofile_638f5aa1c9795",
+                              "home_email_6581ead41da42",
+                              "home_street_address_6581eae6d2d0b",
+                              "home_city_6581eb019f6d0",
+                              "home_state_6581eb16bafe4",
+                              "home_postal_code_6581eb3aca979"
+                            ]
+                          }
+                        }
+                      }
+                    },
+                    "error": {},
+                    "id": {
+                      "type": "string"
+                    },
+                    "callCount": {
+                      "type": "string"
+                    },
+                    "queryLimit": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "description": "Parse schema for Lead API payload"
+            },
+            "Lead": {
+              "runAfter": {
+                "Parse_Lead_JSON_Response": [
+                  "Succeeded"
+                ]
+              },
+              "type": "Compose",
+              "inputs": "@first(body('Parse_Lead_JSON_Response')?['result/Lead'])",
+              "description": "Only work with the first lead for the opportunity."
+            },
+            "Post_Opportunity_to_Teams_Channel": {
+              "runAfter": {
+                "Create_Opportunity_Supporting_Files_Library_Folder": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "770cf754-1bce-4752-be24-04fa5118cfea"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "poster": "Flow bot",
+                  "location": "Channel",
+                  "body/recipient/groupId": "@parameters('Sales Team ID (ci_salescrm_envvar_teamid)')",
+                  "body/recipient/channelId": "@parameters('Sales Team Opportunities Channel ID (ci_salescrm_envvar_teamchannelid)')",
+                  "body/messageBody": "<h1 class=\"editor-heading-h1\">@{item()?['opportunityName']}<br></h1><p class=\"editor-paragraph\">(<a class=\"editor-link\" href=\"@{parameters('CRM Opportunity URL (ci_salescrm_envvar_crmopportunityurl)')}@{item()?['primaryLeadID']}\">CRM Opportunity</a>) (<a class=\"editor-link\" href=\"@{body('Create_Opportunity_Supporting_Files_Library_Folder')?['{Link}']}\">Supporting Files</a>)</p><br><p class=\"editor-paragraph\"><b><strong class=\"editor-text-bold\">Value: </strong></b>@{formatNumber(\r\n    if(\r\n        equals(\r\n            item()?['amount'],\r\n            null\r\n        ),\r\n        0,\r\n        decimal(\r\n            item()?['amount']\r\n        )\r\n    ),\r\n    'C2'\r\n)}</p><p class=\"editor-paragraph\"><b><strong class=\"editor-text-bold\">Status</strong></b>: @{if(\r\n    equals(\r\n        item()?['isActive'],\r\n        '1'\r\n    ),\r\n    'Active',\r\n    'Inactive'\r\n)}</p><p class=\"editor-paragraph\"><b><strong class=\"editor-text-bold\">Prob. to Close</strong></b>: @{formatNumber(\r\n    divide(\r\n        if(\r\n            equals(\r\n                item()?['probability'],\r\n                null\r\n            ),\r\n            0,\r\n            decimal(\r\n                item()?['probability']\r\n            )\r\n        ),\r\n        100\r\n    ),\r\n    'P'\r\n)}</p><p class=\"editor-paragraph\"><b><strong class=\"editor-text-bold\">Close Date: </strong></b>@{formatDateTime(\r\n    item()?['closeDate'],\r\n    'MM/dd/yyyy'\r\n)}</p><p class=\"editor-paragraph\"><b><strong class=\"editor-text-bold\">Company: </strong></b>@{outputs('Lead')?['companyName']}</p><p class=\"editor-paragraph\"><b><strong class=\"editor-text-bold\">Contact: </strong></b>@{outputs('Lead')?['firstName']} @{outputs('Lead')?['lastName']}</p><p class=\"editor-paragraph\"><b><strong class=\"editor-text-bold\">Email Address: </strong></b>@{outputs('Lead')?['emailAddress']}</p><p class=\"editor-paragraph\"><b><strong class=\"editor-text-bold\">Phone Number: </strong></b>@{outputs('Lead')?['phoneNumber']}</p>"
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_teams",
+                  "operationId": "PostMessageToConversation",
+                  "connectionName": "shared_teams-1"
+                }
+              }
+            },
+            "Create_Opportunity_Supporting_Files_Library_Folder": {
+              "runAfter": {
+                "Lead": [
+                  "Succeeded"
+                ]
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "dataset": "@parameters('Opportunities Site URL (ci_salescrm_envvar_opportunitieslistsiteurl)')",
+                  "table": "744d0af6-5a0d-4010-a603-ea6b43d4da41",
+                  "parameters/path": "@{outputs('Lead')?['companyName']}/@{formatDateTime(item()?['createTimestamp'], 'yyyyMM')} - @{item()?['opportunityName']}"
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                  "operationId": "CreateNewFolder",
+                  "connectionName": "shared_sharepointonline-1"
+                }
+              },
+              "description": "This will do nothing if the path already exists."
+            },
+            "Update_Opportunity_Supporting_Documents_URL": {
+              "runAfter": {
+                "Post_Opportunity_to_Teams_Channel": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "6dd59138-06d7-43b2-bfe4-724dbc7df097"
+              },
+              "type": "Http",
+              "inputs": {
+                "uri": "@parameters('CRM API URL (ci_salescrm_envvar_crmapiurl)')",
+                "method": "POST",
+                "headers": {
+                  "Content-Type": "application/json"
+                },
+                "body": {
+                  "method": "updateOpportunities",
+                  "params": {
+                    "objects": [
+                      {
+                        "id": "@{item()?['id']}",
+                        "supporting_documents_url_63c070f787b04": "@{outputs('Post_Opportunity_to_Teams_Channel')?['body/messageLink']}"
+                      }
+                    ]
+                  },
+                  "id": "@{variables('Request ID')}"
+                }
+              },
+              "runtimeConfiguration": {
+                "contentTransfer": {
+                  "transferMode": "Chunked"
+                }
+              }
+            }
+          },
+          "runAfter": {
+            "Active_Opportunities": [
+              "Succeeded"
+            ]
+          },
+          "type": "Foreach"
+        },
+        "Active_Opportunities": {
+          "runAfter": {
+            "Parse_Opportunities_JSON_Response": [
+              "Succeeded"
+            ]
+          },
+          "type": "Query",
+          "inputs": {
+            "from": "@body('Parse_Opportunities_JSON_Response')?['result']?['opportunity']",
+            "where": "@equals(item()?['isActive'],'1')"
+          },
+          "description": "Filter the response to only process active opportunities."
+        }
+      }
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}
