@@ -12,11 +12,19 @@ builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 builder.Services.AddScoped<ICustomerService, CustomerService>();
+builder.Services.AddHttpClient<IClaudeService, ClaudeService>();
 
 var app = builder.Build();
 
 using (var scope = app.Services.CreateScope())
-    scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.Migrate();
+{
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    for (int i = 0; i < 10; i++)
+    {
+        try { db.Database.Migrate(); break; }
+        catch (Exception) when (i < 9) { Thread.Sleep(3000); }
+    }
+}
 
 app.UseSwagger();
 app.UseSwaggerUI();
