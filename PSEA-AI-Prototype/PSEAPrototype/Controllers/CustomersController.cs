@@ -26,9 +26,21 @@ public class CustomersController : ControllerBase
     public async Task<IActionResult> Create([FromBody] Customer customer)
     {
         if (!ModelState.IsValid)
-            return BadRequest(ModelState);
+        {
+            var errors = ModelState
+                .Where(entry => entry.Value?.Errors.Count > 0)
+                .ToDictionary(
+                    entry => entry.Key,
+                    entry => entry.Value!.Errors.First().ErrorMessage);
 
-        var created = await _customerService.CreateAsync(customer);
-        return CreatedAtAction(nameof(GetAll), new { id = created.CustomerID }, created);
+            return BadRequest(new { errors });
+        }
+
+        var result = await _customerService.CreateAsync(customer);
+
+        if (!result.Success)
+            return Conflict(new { message = result.ErrorMessage });
+
+        return CreatedAtAction(nameof(GetAll), new { id = result.Customer!.CustomerID }, result.Customer);
     }
 }
