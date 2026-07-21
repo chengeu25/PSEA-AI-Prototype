@@ -6,6 +6,7 @@ public interface ICustomerService
 {
     Task<IEnumerable<Customer>> GetAllAsync();
     Task<CustomerCreateResult> CreateAsync(Customer customer);
+    Task<bool> DeleteAsync(int id);
 }
 
 public class CustomerCreateResult

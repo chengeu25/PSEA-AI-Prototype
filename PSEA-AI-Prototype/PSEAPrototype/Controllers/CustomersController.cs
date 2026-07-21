@@ -43,4 +43,15 @@ public class CustomersController : ControllerBase
 
         return CreatedAtAction(nameof(GetAll), new { id = result.Customer!.CustomerID }, result.Customer);
     }
+
+    [HttpDelete("{id}")]
+    public async Task<IActionResult> Delete(int id)
+    {
+        var deleted = await _customerService.DeleteAsync(id);
+
+        if (!deleted)
+            return NotFound();
+
+        return NoContent();
+    }
 }

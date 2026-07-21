@@ -39,4 +39,17 @@ public class CustomerService : ICustomerService
 
         return CustomerCreateResult.Ok(customer);
     }
+
+    public async Task<bool> DeleteAsync(int id)
+    {
+        var customer = await _db.Customers.FindAsync(id);
+
+        if (customer is null)
+            return false;
+
+        _db.Customers.Remove(customer);
+        await _db.SaveChangesAsync();
+
+        return true;
+    }
 }
