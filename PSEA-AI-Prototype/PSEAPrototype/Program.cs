@@ -16,6 +16,8 @@ builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 builder.Services.AddScoped<ICustomerService, CustomerService>();
+builder.Services.AddScoped<IFactionService, FactionService>();
+builder.Services.AddScoped<IStoryArcService, StoryArcService>();
 builder.Services.AddScoped<ISeasonService, SeasonService>();
 builder.Services.AddScoped<IEpisodeService, EpisodeService>();
 builder.Services.AddScoped<ICharacterService, CharacterService>();
@@ -31,6 +33,8 @@ using (var scope = app.Services.CreateScope())
         try { db.Database.Migrate(); break; }
         catch (Exception) when (i < 9) { Thread.Sleep(3000); }
     }
+
+    await AoTSeedData.SeedAsync(db);
 }
 
 app.UseSwagger();
